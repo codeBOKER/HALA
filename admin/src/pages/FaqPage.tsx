@@ -1,7 +1,17 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from "lucide-react"
+import {
+  ClipboardCheck,
+  FlaskConical,
+  FolderPlus,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react"
 import {
   useCreateFaqEntry,
   useDeleteFaqEntry,
@@ -37,7 +47,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { WhatsAppExtractionDialog } from "@/components/faq/WhatsAppExtractionDialog"
-import { KnowledgeGroupsPanel } from "@/components/knowledge/KnowledgeGroupsPanel"
+import {
+  KnowledgeGroupsPanel,
+  type KnowledgeGroupsPanelHandle,
+} from "@/components/knowledge/KnowledgeGroupsPanel"
 import { useAgents } from "@/hooks/useAgents"
 
 interface EntryFormState {
@@ -265,9 +278,11 @@ export function FaqPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [extractionOpen, setExtractionOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [extractionJobId, setExtractionJobId] = useState<string | null>(null)
   const [editing, setEditing] = useState<FaqEntry | null>(null)
   const [deleting, setDeleting] = useState<FaqEntry | null>(null)
+  const groupsRef = useRef<KnowledgeGroupsPanelHandle>(null)
 
   const openCreate = () => {
     setEditing(null)
@@ -313,18 +328,26 @@ export function FaqPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("faq.title")}</h1>
-          <p className="text-muted-foreground">{t("faq.subtitle")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={openNewExtraction}>
-            <Sparkles className="me-2 h-4 w-4" />
-            {t("faq.extraction.button")}
+      <div>
+        <h1 className="text-2xl font-semibold">{t("faq.title")}</h1>
+        <p className="text-muted-foreground">{t("faq.subtitle")}</p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)}>
+            <FlaskConical className="me-2 h-4 w-4" />
+            {t("faq.actions.testKnowledge")}
           </Button>
           <Button
             variant="outline"
+            size="sm"
+            onClick={() => groupsRef.current?.openCreate()}
+          >
+            <FolderPlus className="me-2 h-4 w-4" />
+            {t("faq.actions.newGroup")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleReembed}
             disabled={reembedAll.isPending || !entries?.length}
           >
@@ -333,34 +356,56 @@ export function FaqPage() {
             />
             {t("faq.reembedAll")}
           </Button>
-          <Button onClick={openCreate}>
-            <Plus className="me-2 h-4 w-4" />
-            {t("faq.newEntry")}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openLatestExtraction}
+            disabled={!latestExtraction}
+          >
+            <ClipboardCheck className="me-2 h-4 w-4" />
+            {t("faq.extraction.openLatest")}
           </Button>
         </div>
       </div>
 
-      {latestExtraction && (
-        <Card>
-          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-base">{t("faq.extraction.latestTitle")}</CardTitle>
-              <CardDescription>
-                {t(`faq.extraction.status.${latestExtraction.status}`)} · {t("faq.extraction.latestProgress", {
-                  processed: latestExtraction.processed_conversations,
-                  total: latestExtraction.total_conversations,
-                  pending: latestExtraction.pending_suggestions,
-                })}
-              </CardDescription>
-            </div>
-            <Button variant="outline" onClick={openLatestExtraction}>
-              {t("faq.extraction.openLatest")}
-            </Button>
-          </CardHeader>
-        </Card>
-      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Button
+          variant="outline"
+          onClick={openCreate}
+          className="h-auto min-h-28 items-start justify-start gap-4 whitespace-normal p-5 text-start shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
+        >
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Plus className="size-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-base font-semibold text-foreground">
+              {t("faq.newEntry")}
+            </span>
+            <span className="mt-1 block text-sm font-normal leading-relaxed text-muted-foreground">
+              {t("faq.newEntryDescription")}
+            </span>
+          </span>
+        </Button>
+        <Button
+          variant="outline"
+          onClick={openNewExtraction}
+          className="h-auto min-h-28 items-start justify-start gap-4 whitespace-normal p-5 text-start shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
+        >
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Sparkles className="size-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-base font-semibold text-foreground">
+              {t("faq.extraction.button")}
+            </span>
+            <span className="mt-1 block text-sm font-normal leading-relaxed text-muted-foreground">
+              {t("faq.extraction.description")}
+            </span>
+          </span>
+        </Button>
+      </div>
 
-      <KnowledgeGroupsPanel />
+      <KnowledgeGroupsPanel ref={groupsRef} showCreateButton={false} />
 
       <Card>
         <CardContent className="pt-6">
@@ -431,7 +476,14 @@ export function FaqPage() {
         </CardContent>
       </Card>
 
-      <SearchPreview />
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("faq.actions.testKnowledge")}</DialogTitle>
+          </DialogHeader>
+          <SearchPreview />
+        </DialogContent>
+      </Dialog>
 
       <EntryDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} />
 

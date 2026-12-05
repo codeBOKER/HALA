@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { forwardRef, useEffect, useImperativeHandle, useState } from "react"
 import type { FormEvent, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -252,7 +252,13 @@ function KnowledgeGroupDialog({
   )
 }
 
-export function KnowledgeGroupsPanel() {
+export interface KnowledgeGroupsPanelHandle {
+  openCreate: () => void
+}
+
+export const KnowledgeGroupsPanel = forwardRef<KnowledgeGroupsPanelHandle, {
+  showCreateButton?: boolean
+}>(function KnowledgeGroupsPanel({ showCreateButton = true }, ref) {
   const { t } = useTranslation()
   const { data: groups, isLoading: groupsLoading } = useKnowledgeGroups()
   const { data: documents = [] } = useDocuments()
@@ -272,6 +278,8 @@ export function KnowledgeGroupsPanel() {
     setEditing(null)
     setDialogOpen(true)
   }
+
+  useImperativeHandle(ref, () => ({ openCreate: create }), [create])
 
   const remove = async (group: KnowledgeGroup) => {
     if (!window.confirm(t("knowledge.groups.deleteConfirm", { name: group.name }))) return
@@ -294,9 +302,11 @@ export function KnowledgeGroupsPanel() {
             </CardTitle>
             <CardDescription>{t("knowledge.groups.subtitle")}</CardDescription>
           </div>
-          <Button onClick={create} disabled={!documents.length && !faqEntries.length}>
-            <Plus className="me-2 size-4" />{t("knowledge.groups.create")}
-          </Button>
+          {showCreateButton && (
+            <Button onClick={create} disabled={!documents.length && !faqEntries.length}>
+              <Plus className="me-2 size-4" />{t("knowledge.groups.create")}
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="space-y-3">
           {groupsLoading ? (
@@ -370,4 +380,4 @@ export function KnowledgeGroupsPanel() {
       />
     </>
   )
-}
+})

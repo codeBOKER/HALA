@@ -130,7 +130,12 @@
     "title": "FAQ knowledge base",
     "subtitle": "Q&A pairs the agent answers from, grounded — no hallucinations.",
     "newEntry": "New entry",
+    "newEntryDescription": "Add a question and answer directly to the knowledge base.",
     "editEntry": "Edit entry",
+    "actions": {
+      "testKnowledge": "Test knowledge",
+      "newGroup": "New group"
+    },
     "question": "Question",
     "answer": "Answer",
     "tags": "Tags",
@@ -162,7 +167,7 @@
     "extraction": {
       "button": "Extract from WhatsApp",
       "title": "Build FAQs from WhatsApp",
-      "description": "Choose a WhatsApp account and conversations already stored in HALA. HALA will prepare grounded FAQ suggestions for your review.",
+      "description": "Choose a WhatsApp account and conversations. HALA will prepare grounded FAQ suggestions for your review.",
       "latestTitle": "Latest WhatsApp extraction",
       "openLatest": "Review extraction",
       "latestProgress": "{{processed}} of {{total}} conversations · {{pending}} suggestions to review",

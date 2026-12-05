@@ -130,7 +130,12 @@
     "title": "Base de conocimiento FAQ",
     "subtitle": "Pares pregunta/respuesta desde los que responde el agente, con fundamento — sin alucinaciones.",
     "newEntry": "Nueva entrada",
+    "newEntryDescription": "Añade una pregunta y respuesta directamente a la base de conocimiento.",
     "editEntry": "Editar entrada",
+    "actions": {
+      "testKnowledge": "Probar la base de conocimiento",
+      "newGroup": "Nuevo grupo"
+    },
     "question": "Pregunta",
     "answer": "Respuesta",
     "tags": "Etiquetas",
@@ -162,7 +167,7 @@
     "extraction": {
       "button": "Extraer de WhatsApp",
       "title": "Crear FAQ desde WhatsApp",
-      "description": "Elige una cuenta de WhatsApp y conversaciones ya guardadas en HALA. HALA preparará sugerencias de FAQ fundamentadas para que las revises.",
+      "description": "Elige una cuenta de WhatsApp y conversaciones. HALA preparará sugerencias de FAQ fundamentadas para que las revises.",
       "latestTitle": "Última extracción de WhatsApp",
       "openLatest": "Revisar extracción",
       "latestProgress": "{{processed}} de {{total}} conversaciones · {{pending}} sugerencias por revisar",
