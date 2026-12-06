@@ -5,11 +5,11 @@ import {
   ClipboardCheck,
   FlaskConical,
   FolderPlus,
+  MessagesSquare,
   Pencil,
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react"
 import {
@@ -333,13 +333,19 @@ export function FaqPage() {
         <p className="text-muted-foreground">{t("faq.subtitle")}</p>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="bg-white"
+            onClick={() => setPreviewOpen(true)}
+          >
             <FlaskConical className="me-2 h-4 w-4" />
             {t("faq.actions.testKnowledge")}
           </Button>
           <Button
             variant="outline"
             size="sm"
+            className="bg-white"
             onClick={() => groupsRef.current?.openCreate()}
           >
             <FolderPlus className="me-2 h-4 w-4" />
@@ -348,6 +354,7 @@ export function FaqPage() {
           <Button
             variant="outline"
             size="sm"
+            className="bg-white"
             onClick={handleReembed}
             disabled={reembedAll.isPending || !entries?.length}
           >
@@ -359,6 +366,7 @@ export function FaqPage() {
           <Button
             variant="outline"
             size="sm"
+            className="bg-white"
             onClick={openLatestExtraction}
             disabled={!latestExtraction}
           >
@@ -372,7 +380,7 @@ export function FaqPage() {
         <Button
           variant="outline"
           onClick={openCreate}
-          className="h-auto min-h-28 items-start justify-start gap-4 whitespace-normal p-5 text-start shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
+          className="h-auto min-h-28 items-start justify-start gap-4 whitespace-normal bg-white p-5 text-start shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
         >
           <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Plus className="size-5" />
@@ -389,10 +397,10 @@ export function FaqPage() {
         <Button
           variant="outline"
           onClick={openNewExtraction}
-          className="h-auto min-h-28 items-start justify-start gap-4 whitespace-normal p-5 text-start shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
+          className="h-auto min-h-28 items-start justify-start gap-4 whitespace-normal bg-white p-5 text-start shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
         >
           <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Sparkles className="size-5" />
+            <MessagesSquare className="size-5" />
           </span>
           <span className="min-w-0">
             <span className="block text-base font-semibold text-foreground">
