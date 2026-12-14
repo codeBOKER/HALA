@@ -1,5 +1,5 @@
 <svg viewBox="0 0 500 500" width="500" height="500" xmlns="http://www.w3.org/2000/svg">
-  <g fill="none" stroke="#0f73ff" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#0f73ff" stroke-width="35" stroke-linecap="round" stroke-linejoin="round">
     <line transform="translate(0 -12)" x1="200" y1="70" x2="200" y2="142" />
     <g transform="translate(8.5 -8.5) translate(200 200) rotate(45)"><path d="M -22 -136 L -22 -72 A 22 22 0 0 0 22 -72 L 22 -136" /></g>
     <line transform="translate(12 0)" x1="258" y1="200" x2="330" y2="200" />
