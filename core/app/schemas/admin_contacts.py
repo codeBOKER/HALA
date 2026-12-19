@@ -7,8 +7,9 @@ ADR-004): conversation mode, operator messages, attention metadata.
 import uuid
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class LastMessagePreview(BaseModel):
@@ -44,6 +45,40 @@ class ContactListResponse(BaseModel):
     total: int
 
 
+class ContactSocialLinks(BaseModel):
+    x: str | None = Field(default=None, max_length=2048)
+    linkedin: str | None = Field(default=None, max_length=2048)
+    github: str | None = Field(default=None, max_length=2048)
+    instagram: str | None = Field(default=None, max_length=2048)
+
+    @field_validator("x", "linkedin", "github", "instagram")
+    @classmethod
+    def validate_social_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Social links must be HTTP or HTTPS URLs")
+        return value
+
+
+class ContactProfile(BaseModel):
+    description: str | None = Field(default=None, max_length=1000)
+    city: str | None = Field(default=None, max_length=100)
+    country: str | None = Field(default=None, max_length=100)
+    social_links: ContactSocialLinks = Field(default_factory=ContactSocialLinks)
+
+    @field_validator("description", "city", "country")
+    @classmethod
+    def normalize_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
 class ContactDetail(BaseModel):
     id: uuid.UUID
     channel: str
@@ -51,6 +86,7 @@ class ContactDetail(BaseModel):
     wa_id: str | None
     display_name: str | None
     profile_picture_url: str | None = None
+    profile: ContactProfile = Field(default_factory=ContactProfile)
     meta: dict
     created_at: datetime
     updated_at: datetime
@@ -64,6 +100,10 @@ class ContactDetail(BaseModel):
     agent_name: str | None = None
     agent_instructions: str | None = None
     agent_tools: list[str] = Field(default_factory=list)
+
+
+class ContactProfileUpdate(ContactProfile):
+    """Admin-managed, editable fields for a contact's profile."""
 
 
 class ModeUpdateRequest(BaseModel):

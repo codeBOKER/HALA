@@ -14,10 +14,12 @@ import {
   setSampleMode,
   setSampleAgent,
   setSamplePersona,
+  setSampleContactProfile,
   stubConversations,
 } from "@/lib/dev-sample-conversations"
 import type {
   ContactDetail,
+  ContactProfile,
   ContactListItem,
   AgentAssignmentResponse,
   ConversationMode,
@@ -161,6 +163,25 @@ export function useSetAgent(contactId: string) {
       const { data } = await apiClient.put<AgentAssignmentResponse>(
         `/admin/contacts/${contactId}/agent`,
         { agent_id: agentId }
+      )
+      return data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["contacts"] }),
+  })
+}
+
+export function useUpdateContactProfile(contactId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (profile: ContactProfile) => {
+      if (stubConversations) {
+        const result = setSampleContactProfile(contactId, profile)
+        if (!result) throw new Error(`Sample contact not found: ${contactId}`)
+        return result
+      }
+      const { data } = await apiClient.put<ContactProfile>(
+        `/admin/contacts/${contactId}/profile`,
+        profile
       )
       return data
     },

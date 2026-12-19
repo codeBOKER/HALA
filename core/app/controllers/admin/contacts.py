@@ -26,6 +26,8 @@ from app.schemas.admin_contacts import (
     ContactDetail,
     ContactListItem,
     ContactListResponse,
+    ContactProfile,
+    ContactProfileUpdate,
     LastMessagePreview,
     MemoryItem,
     MemoryListResponse,
@@ -290,6 +292,7 @@ async def get_contact(
         wa_id=contact.wa_id,
         display_name=contact.display_name,
         profile_picture_url=_profile_picture_url(contact),
+        profile=ContactProfile.model_validate(contact.meta.get("admin_profile") or {}),
         meta=contact.meta,
         created_at=contact.created_at,
         updated_at=contact.updated_at,
@@ -304,6 +307,22 @@ async def get_contact(
         agent_instructions=agent.instructions,
         agent_tools=agent_tools,
     )
+
+
+@router.put("/{contact_id}/profile", response_model=ContactProfile)
+async def update_contact_profile(
+    contact_id: uuid.UUID,
+    payload: ContactProfileUpdate,
+    session: AsyncSession = Depends(get_session),
+):
+    """Save profile details maintained by an admin, separate from channel metadata."""
+    contact = await _get_contact_or_404(session, contact_id)
+    profile = payload.model_dump(mode="json")
+    contact.meta = {**contact.meta, "admin_profile": profile}
+    contact.updated_at = _utcnow_naive()
+    session.add(contact)
+    await session.commit()
+    return ContactProfile.model_validate(profile)
 
 
 @router.put("/{contact_id}/persona", response_model=PersonaAssignmentResponse)

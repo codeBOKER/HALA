@@ -1,5 +1,8 @@
 import { useState } from "react"
+import type { FormEvent } from "react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
+import { FaGithub, FaInstagram, FaLinkedinIn, FaXTwitter } from "react-icons/fa6"
 import {
   BarChart2,
   Brain,
@@ -21,13 +24,25 @@ import {
   Wrench,
   X,
 } from "lucide-react"
-import type { ContactDetail } from "@/types/api"
-import { useContactMemories, useSetAgent, useSetPersona } from "@/hooks/useContacts"
+import type { ContactDetail, ContactProfile } from "@/types/api"
+import {
+  useContactMemories,
+  useSetAgent,
+  useSetPersona,
+  useUpdateContactProfile,
+} from "@/hooks/useContacts"
 import { useAgents } from "@/hooks/useAgents"
 import { usePersonas } from "@/hooks/usePersonas"
 import { useLeads } from "@/hooks/useLeads"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,7 +50,33 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { countryFromPhone } from "@/lib/phone-country"
 import { getInitials } from "./utils"
+
+function emptyContactProfile(): ContactProfile {
+  return {
+    description: null,
+    city: null,
+    country: null,
+    social_links: { x: null, linkedin: null, github: null, instagram: null },
+  }
+}
+
+function profileDraft(profile: ContactProfile | undefined, country: string | null): ContactProfile {
+  return {
+    ...emptyContactProfile(),
+    ...profile,
+    country: profile?.country ?? country,
+    social_links: { ...emptyContactProfile().social_links, ...profile?.social_links },
+  }
+}
+
+function cleanOptionalText(value: string | null): string | null {
+  return value?.trim() || null
+}
 
 interface ContactDetailsSidebarProps {
   contact: ContactDetail
@@ -53,6 +94,7 @@ export function ContactDetailsSidebar({
   const { data: personas } = usePersonas()
   const setAgent = useSetAgent(contact.id)
   const setPersona = useSetPersona(contact.id)
+  const updateProfile = useUpdateContactProfile(contact.id)
 
   const lead = leads?.items?.[0]
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
@@ -61,8 +103,42 @@ export function ContactDetailsSidebar({
   const [memoriesOpen, setMemoriesOpen] = useState(true)
   const [macrosOpen, setMacrosOpen] = useState(false)
   const [labels, setLabels] = useState<string[]>(["login-issue", "support"])
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false)
+  const [profileEdit, setProfileEdit] = useState<ContactProfile>(emptyContactProfile())
 
   const initials = getInitials(contact.display_name ?? contact.external_id)
+  const phoneForCountry = contact.wa_id
+    ? `+${contact.wa_id}`
+    : lead?.phone
+  const inferredCountry = countryFromPhone(phoneForCountry, i18n.language)
+  const country = contact.profile.country ?? inferredCountry
+
+  const openProfileEditor = () => {
+    setProfileEdit(profileDraft(contact.profile, inferredCountry))
+    setProfileEditorOpen(true)
+  }
+
+  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const normalizedProfile: ContactProfile = {
+      description: cleanOptionalText(profileEdit.description),
+      city: cleanOptionalText(profileEdit.city),
+      country: cleanOptionalText(profileEdit.country),
+      social_links: {
+        x: cleanOptionalText(profileEdit.social_links.x),
+        linkedin: cleanOptionalText(profileEdit.social_links.linkedin),
+        github: cleanOptionalText(profileEdit.social_links.github),
+        instagram: cleanOptionalText(profileEdit.social_links.instagram),
+      },
+    }
+    updateProfile.mutate(normalizedProfile, {
+      onSuccess: () => {
+        toast.success(t("conversations.profileSaved"))
+        setProfileEditorOpen(false)
+      },
+      onError: () => toast.error(t("conversations.profileSaveError")),
+    })
+  }
 
   const copyToClipboard = (text: string, key: string) => {
     navigator.clipboard.writeText(text)
@@ -125,95 +201,172 @@ export function ContactDetailsSidebar({
           </div>
 
           <p className="mt-1.5 text-xs text-muted-foreground max-w-xs leading-relaxed px-2">
-            {lead?.notes ||
-              (contact.handoff_reason
-                ? `Handoff requested: ${contact.handoff_reason}`
-                : t("conversations.sampleContactDescription"))}
+            {contact.profile.description || t("conversations.noContactDescription")}
           </p>
 
           {/* Contact Details List */}
           <div className="mt-4 w-full rounded-xl border border-border bg-background/50 p-3 space-y-2.5 text-xs text-start">
             {/* Email */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-muted-foreground truncate">
-                <Mail className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{lead?.email || contact.external_id}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => copyToClipboard(lead?.email || contact.external_id, "email")}
-                className="text-muted-foreground hover:text-foreground"
-                title={t("conversations.copied")}
-              >
-                {copiedKey === "email" ? (
-                  <Check className="h-3.5 w-3.5 text-success" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
+            {lead?.email && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-muted-foreground truncate">
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{lead.email}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(lead.email!, "email")}
+                  className="text-muted-foreground hover:text-foreground"
+                  title={t("conversations.copied")}
+                >
+                  {copiedKey === "email" ? (
+                    <Check className="h-3.5 w-3.5 text-success" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Phone */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-3.5 w-3.5 shrink-0" />
-                <span className="font-mono">{contact.wa_id || lead?.phone || "+14155550100"}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  copyToClipboard(contact.wa_id || lead?.phone || "+14155550100", "phone")
-                }
-                className="text-muted-foreground hover:text-foreground"
-                title={t("conversations.copied")}
-              >
-                {copiedKey === "phone" ? (
-                  <Check className="h-3.5 w-3.5 text-success" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
+            {(contact.wa_id || lead?.phone) && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Phone className="h-3.5 w-3.5 shrink-0" />
+                  <span className="font-mono">{contact.wa_id || lead?.phone}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(contact.wa_id || lead?.phone || "", "phone")}
+                  className="text-muted-foreground hover:text-foreground"
+                  title={t("conversations.copied")}
+                >
+                  {copiedKey === "phone" ? (
+                    <Check className="h-3.5 w-3.5 text-success" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Company */}
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Building2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{lead?.extra?.company || t("conversations.sampleCompany")}</span>
-            </div>
+            {typeof lead?.extra?.company === "string" && lead.extra.company && (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                <span>{lead.extra.company}</span>
+              </div>
+            )}
 
             {/* Location */}
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="flex items-center gap-1.5">
-                <span>{lead?.extra?.location || t("conversations.sampleLocation")}</span>
-                <span>🇺🇸</span>
-              </span>
-            </div>
+            {(contact.profile.city || country) && (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span>{[contact.profile.city, country].filter(Boolean).join(", ")}</span>
+              </div>
+            )}
           </div>
 
-          {/* Social Icons matching sample.webp */}
-          <div className="mt-3 flex items-center justify-center gap-4 text-muted-foreground">
-            <span className="cursor-pointer hover:text-foreground transition-colors" title="Twitter / X">
-              <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-              </svg>
-            </span>
-            <span className="cursor-pointer hover:text-foreground transition-colors" title="LinkedIn">
-              <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-              </svg>
-            </span>
-            <span className="cursor-pointer hover:text-foreground transition-colors" title="GitHub">
-              <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-              </svg>
-            </span>
-            <span className="cursor-pointer hover:text-foreground transition-colors" title="Instagram">
-              <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-              </svg>
-            </span>
-          </div>
+          {/* Social links are added and maintained by an admin. */}
+          {Object.values(contact.profile.social_links).some(Boolean) && (
+            <div className="mt-3 flex items-center justify-center gap-4 text-muted-foreground">
+              {contact.profile.social_links.x && (
+                <a href={contact.profile.social_links.x} target="_blank" rel="noreferrer" aria-label={t("conversations.socialX")} className="hover:text-foreground transition-colors">
+                  <FaXTwitter className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {contact.profile.social_links.linkedin && (
+                <a href={contact.profile.social_links.linkedin} target="_blank" rel="noreferrer" aria-label={t("conversations.socialLinkedIn")} className="hover:text-foreground transition-colors">
+                  <FaLinkedinIn className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {contact.profile.social_links.github && (
+                <a href={contact.profile.social_links.github} target="_blank" rel="noreferrer" aria-label={t("conversations.socialGitHub")} className="hover:text-foreground transition-colors">
+                  <FaGithub className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {contact.profile.social_links.instagram && (
+                <a href={contact.profile.social_links.instagram} target="_blank" rel="noreferrer" aria-label={t("conversations.socialInstagram")} className="hover:text-foreground transition-colors">
+                  <FaInstagram className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          )}
+
+          <Dialog open={profileEditorOpen} onOpenChange={setProfileEditorOpen}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{t("conversations.editContactProfile")}</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={saveProfile} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contact-description">{t("conversations.contactDescription")}</Label>
+                  <Textarea
+                    id="contact-description"
+                    value={profileEdit.description ?? ""}
+                    maxLength={1000}
+                    onChange={(event) => setProfileEdit({ ...profileEdit, description: event.target.value })}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="contact-city">{t("conversations.city")}</Label>
+                    <Input
+                      id="contact-city"
+                      value={profileEdit.city ?? ""}
+                      maxLength={100}
+                      onChange={(event) => setProfileEdit({ ...profileEdit, city: event.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="contact-country">{t("conversations.country")}</Label>
+                    <Input
+                      id="contact-country"
+                      value={profileEdit.country ?? ""}
+                      maxLength={100}
+                      onChange={(event) => setProfileEdit({ ...profileEdit, country: event.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("conversations.countryFromPhoneHint")}
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm font-medium">{t("conversations.socialLinks")}</p>
+                  {([
+                    ["x", "socialX"],
+                    ["linkedin", "socialLinkedIn"],
+                    ["github", "socialGitHub"],
+                    ["instagram", "socialInstagram"],
+                  ] as const).map(([key, labelKey]) => (
+                    <div key={key} className="space-y-1.5">
+                      <Label htmlFor={`contact-social-${key}`}>{t(`conversations.${labelKey}`)}</Label>
+                      <Input
+                        id={`contact-social-${key}`}
+                        type="url"
+                        inputMode="url"
+                        value={profileEdit.social_links[key] ?? ""}
+                        onChange={(event) =>
+                          setProfileEdit({
+                            ...profileEdit,
+                            social_links: { ...profileEdit.social_links, [key]: event.target.value },
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setProfileEditorOpen(false)}>
+                    {t("common.cancel")}
+                  </Button>
+                  <Button type="submit" disabled={updateProfile.isPending}>
+                    {updateProfile.isPending ? t("common.saving") : t("common.save")}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
 
           {/* Quick Action Icons Row matching sample.webp */}
           <div className="mt-4 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background p-1 shadow-2xs">
@@ -226,8 +379,10 @@ export function ContactDetailsSidebar({
             </button>
             <button
               type="button"
+              onClick={openProfileEditor}
+              aria-label={t("conversations.editContactProfile")}
               className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title={t("common.edit")}
+              title={t("conversations.editContactProfile")}
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>

@@ -272,6 +272,7 @@ export interface ContactDetail {
   wa_id: string | null
   display_name: string | null
   profile_picture_url: string | null
+  profile: ContactProfile
   meta: Record<string, unknown>
   created_at: string
   updated_at: string
@@ -285,6 +286,18 @@ export interface ContactDetail {
   agent_name: string | null
   agent_instructions: string | null
   agent_tools: string[]
+}
+
+export interface ContactProfile {
+  description: string | null
+  city: string | null
+  country: string | null
+  social_links: {
+    x: string | null
+    linkedin: string | null
+    github: string | null
+    instagram: string | null
+  }
 }
 
 export interface ModeResponse {

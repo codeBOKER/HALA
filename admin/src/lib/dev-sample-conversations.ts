@@ -2,6 +2,7 @@ import { devAutoLogin, devStubAdmin } from "@/lib/dev-auth"
 import type { OperatorMessagePayload } from "@/hooks/useContacts"
 import type {
   ContactDetail,
+  ContactProfile,
   ContactListItem,
   Agent,
   ConversationMode,
@@ -155,6 +156,7 @@ function buildContact(seed: SampleSeed, messages: MessageItem[]): ContactListIte
 }
 
 function buildDetail(seed: SampleSeed, contact: ContactListItem): ContactDetail {
+  const profile = seed.meta.admin_profile as ContactProfile | undefined
   return {
     id: contact.id,
     channel: contact.channel,
@@ -162,6 +164,12 @@ function buildDetail(seed: SampleSeed, contact: ContactListItem): ContactDetail 
     wa_id: contact.wa_id,
     display_name: contact.display_name,
     profile_picture_url: contact.profile_picture_url,
+    profile: profile ?? {
+      description: null,
+      city: null,
+      country: null,
+      social_links: { x: null, linkedin: null, github: null, instagram: null },
+    },
     meta: seed.meta,
     created_at: contact.created_at,
     updated_at: contact.updated_at,
@@ -368,6 +376,17 @@ export function setSampleAgent(contactId: string, agentId: string) {
     .filter(([, enabled]) => enabled)
     .map(([name]) => name)
   return { agent_id: agent.id, agent_name: agent.name }
+}
+
+export function setSampleContactProfile(
+  contactId: string,
+  profile: ContactProfile
+): ContactProfile | undefined {
+  const detail = details[contactId]
+  if (!detail) return undefined
+  detail.profile = profile
+  detail.meta = { ...detail.meta, admin_profile: profile }
+  return profile
 }
 
 export function sendSampleMessage(
